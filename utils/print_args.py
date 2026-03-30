@@ -11,7 +11,7 @@ def print_args(args):
     print(f'  {"Checkpoints:":<20}{args.checkpoints:<20}')
     print()
 
-    if args.task_name in ['long_term_forecast', 'short_term_forecast']:
+    if args.task_name in ['long_term_forecast', 'short_term_forecast', 'scenario_generation']:
         print("\033[1m" + "Forecasting Task" + "\033[0m")
         print(f'  {"Seq Len:":<20}{args.seq_len:<20}{"Label Len:":<20}{args.label_len:<20}')
         print(f'  {"Pred Len:":<20}{args.pred_len:<20}{"Seasonal Patterns:":<20}{args.seasonal_patterns:<20}')
@@ -38,6 +38,8 @@ def print_args(args):
     print(f'  {"Distil:":<20}{args.distil:<20}{"Dropout:":<20}{args.dropout:<20}')
     print(f'  {"Embed:":<20}{args.embed:<20}{"Activation:":<20}{args.activation:<20}')
     print(f'  {"Output Attention:":<20}{args.output_attention:<20}')
+    print(f'  {"Diff Steps:":<20}{getattr(args, "diffusion_steps", "-"):<20}{"Diff Depth:":<20}{getattr(args, "diffusion_denoiser_depth", "-"):<20}')
+    print(f'  {"Scn Target Dim:":<20}{getattr(args, "scenario_target_dim", "-"):<20}{"Scn Samples/Ctx:":<20}{getattr(args, "scenario_samples_per_context", "-"):<20}')
     print()
 
     print("\033[1m" + "Run Parameters" + "\033[0m")

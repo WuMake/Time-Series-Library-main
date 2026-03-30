@@ -1,4 +1,4 @@
-import os
+﻿import os
 import numpy as np
 import pandas as pd
 import glob
@@ -306,6 +306,230 @@ class Dataset_Custom(Dataset):
     def inverse_transform(self, data):
         return self.scaler.inverse_transform(data)
 
+
+class Dataset_WindScenario(Dataset):
+    def __init__(self, args, root_path, flag='train', size=None,
+                 features='M', data_path='wind.csv',
+                 target='active_power_kw', scale=True, timeenc=1, freq='15min', seasonal_patterns=None):
+        self.args = args
+        if size is None:
+            self.seq_len = 96
+            self.label_len = 48
+            self.pred_len = 96
+        else:
+            self.seq_len = size[0]
+            self.label_len = size[1]
+            self.pred_len = size[2]
+        assert flag in ['train', 'test', 'val']
+        type_map = {'train': 0, 'val': 1, 'test': 2}
+        self.set_type = type_map[flag]
+        self.features = features
+        self.target = target
+        self.scale = scale
+        self.timeenc = timeenc
+        self.freq = freq
+        self.root_path = root_path
+        self.data_path = data_path
+        self.window_stride = max(1, int(getattr(self.args, 'scenario_stride', 1)))
+        self.__read_data__()
+
+    @staticmethod
+    def _safe_lower(text):
+        return str(text).strip().lower()
+
+    @staticmethod
+    def _split_csv_arg(csv_text):
+        if not csv_text:
+            return []
+        return [x.strip() for x in str(csv_text).split(',') if x.strip()]
+
+    @staticmethod
+    def _read_csv_with_fallback(path):
+        for enc in [None, 'utf-8-sig', 'gb18030', 'gbk']:
+            try:
+                if enc is None:
+                    return pd.read_csv(path)
+                return pd.read_csv(path, encoding=enc)
+            except Exception:
+                continue
+        raise ValueError('Failed to read csv file with default/utf-8-sig/gb18030/gbk encodings.')
+
+    def _resolve_time_col(self, cols):
+        manual = getattr(self.args, 'scenario_time_col', '')
+        if manual and manual in cols:
+            return manual
+        candidates = ['date', 'time', 'datetime', 'timestamp', 'timeStamp', '日期', '时间']
+        for c in cols:
+            lc = self._safe_lower(c)
+            if any(key in lc for key in ['date', 'time', 'timestamp']) or c in candidates:
+                return c
+        return cols[0]
+
+    def _resolve_feature_col(self, cols, manual_name, contain_any, exclude_any=None):
+        if manual_name and manual_name in cols:
+            return manual_name
+        exclude_any = exclude_any or []
+        for c in cols:
+            lc = self._safe_lower(c)
+            if any(k in lc for k in contain_any) and not any(k in lc for k in exclude_any):
+                return c
+        return None
+
+    def __read_data__(self):
+        csv_path = os.path.join(self.root_path, self.data_path)
+        df_raw = self._read_csv_with_fallback(csv_path)
+        cols = list(df_raw.columns)
+        time_col = self._resolve_time_col(cols)
+
+        active_manual = getattr(self.args, 'scenario_active_col', '')
+        reactive_manual = getattr(self.args, 'scenario_reactive_col', '')
+        wind_manual = getattr(self.args, 'scenario_wind_col', '')
+        temp_manual = getattr(self.args, 'scenario_temp_col', '')
+
+        inferred_active_col = self._resolve_feature_col(
+            cols, active_manual, contain_any=['kw', '有功', 'active', 'power'], exclude_any=['kvar']
+        )
+        inferred_reactive_col = self._resolve_feature_col(
+            cols, reactive_manual, contain_any=['kvar', '无功', 'reactive']
+        )
+        inferred_wind_col = self._resolve_feature_col(
+            cols, wind_manual, contain_any=['m/s', '风速', 'wind'], exclude_any=['30', '10min', 'avg', '平均']
+        )
+        if inferred_wind_col is None:
+            inferred_wind_col = self._resolve_feature_col(cols, wind_manual, contain_any=['m/s', '风速', 'wind'])
+        inferred_temp_col = self._resolve_feature_col(
+            cols, temp_manual, contain_any=['温', 'temp', 'temperature', '℃', '°c', '(c']
+        )
+
+        target_cols = self._split_csv_arg(getattr(self.args, 'scenario_target_cols', ''))
+        condition_cols = self._split_csv_arg(getattr(self.args, 'scenario_condition_cols', ''))
+        if len(target_cols) == 0:
+            target_cols = [inferred_active_col] if inferred_active_col is not None else []
+        if len(condition_cols) == 0:
+            defaults = [inferred_reactive_col, inferred_wind_col, inferred_temp_col]
+            condition_cols = [c for c in defaults if c is not None]
+
+        all_feature_cols = []
+        for c in target_cols + condition_cols:
+            if c is not None and c in cols and c not in all_feature_cols:
+                all_feature_cols.append(c)
+        if len(target_cols) == 0 or any(c not in cols for c in target_cols):
+            raise ValueError('Could not resolve target columns. Set --scenario_target_cols.')
+        if len(all_feature_cols) == 0:
+            raise ValueError('No valid scenario feature columns found.')
+
+        self.target_cols = target_cols
+        self.condition_cols = [c for c in all_feature_cols if c not in target_cols]
+        self.selected_cols = all_feature_cols
+        self.target = target_cols[0]
+
+        df_work = df_raw[[time_col] + all_feature_cols].copy()
+        df_work[time_col] = pd.to_datetime(df_work[time_col], errors='coerce')
+        if df_work[time_col].isna().mean() > 0.5 and 'timeStamp' in df_raw.columns:
+            df_work[time_col] = pd.to_datetime(df_raw['timeStamp'], errors='coerce', format='%Y-%m-%d-%H-%M-%S')
+        df_work = df_work.dropna(subset=[time_col]).sort_values(time_col)
+        df_work = df_work.set_index(time_col)
+        for c in all_feature_cols:
+            df_work[c] = pd.to_numeric(df_work[c], errors='coerce')
+        df_work = df_work.dropna(subset=all_feature_cols)
+        if len(df_work) < (self.seq_len + self.pred_len + 2):
+            raise ValueError('Insufficient data for configured seq_len/pred_len.')
+
+        train_months = int(getattr(self.args, 'scenario_train_months', 6))
+        val_months = int(getattr(self.args, 'scenario_val_months', 1))
+        start_ts = df_work.index.min()
+        train_end_ts = start_ts + pd.DateOffset(months=train_months)
+        val_end_ts = train_end_ts + pd.DateOffset(months=val_months)
+
+        train_end_idx = int(np.searchsorted(df_work.index.values, np.datetime64(train_end_ts), side='left'))
+        val_end_idx = int(np.searchsorted(df_work.index.values, np.datetime64(val_end_ts), side='left'))
+        train_end_idx = max(train_end_idx, self.seq_len + self.pred_len + 1)
+        val_end_idx = max(val_end_idx, train_end_idx + self.pred_len + 1)
+        val_end_idx = min(val_end_idx, len(df_work) - 1)
+        self.split_info = {
+            'start_ts': str(start_ts),
+            'train_end_ts': str(train_end_ts),
+            'val_end_ts': str(val_end_ts),
+            'train_end_idx': train_end_idx,
+            'val_end_idx': val_end_idx,
+            'n_total': len(df_work),
+        }
+
+        df_x = df_work[all_feature_cols]
+        df_y = df_work[target_cols]
+        self.scaler_x = StandardScaler()
+        self.scaler_y = StandardScaler()
+        if self.scale:
+            self.scaler_x.fit(df_x.iloc[:train_end_idx].values)
+            self.scaler_y.fit(df_y.iloc[:train_end_idx].values)
+            data_x_all = self.scaler_x.transform(df_x.values)
+            data_y_all = self.scaler_y.transform(df_y.values)
+        else:
+            data_x_all = df_x.values
+            data_y_all = df_y.values
+
+        df_stamp = pd.DataFrame(index=df_work.index).reset_index().rename(columns={'index': 'date'})
+        if self.timeenc == 0:
+            df_stamp['month'] = df_stamp.date.apply(lambda row: row.month, 1)
+            df_stamp['day'] = df_stamp.date.apply(lambda row: row.day, 1)
+            df_stamp['weekday'] = df_stamp.date.apply(lambda row: row.weekday(), 1)
+            df_stamp['hour'] = df_stamp.date.apply(lambda row: row.hour, 1)
+            df_stamp['minute'] = df_stamp.date.apply(lambda row: row.minute, 1)
+            data_stamp = df_stamp.drop(['date'], axis=1).values
+        else:
+            data_stamp = time_features(pd.to_datetime(df_stamp['date'].values), freq=self.freq).transpose(1, 0)
+            if data_stamp.shape[1] > 5:
+                data_stamp = data_stamp[:, :5]
+            elif data_stamp.shape[1] < 5:
+                data_stamp = np.pad(data_stamp, ((0, 0), (0, 5 - data_stamp.shape[1])))
+
+        self.full_data_x = data_x_all
+        self.full_data_y = data_y_all
+        self.full_stamp = data_stamp
+        self.full_dates = df_work.index.to_numpy()
+
+        if self.set_type == 0:
+            start_min = 0
+            start_max = train_end_idx - self.seq_len - self.pred_len
+        elif self.set_type == 1:
+            start_min = max(0, train_end_idx - self.seq_len)
+            start_max = val_end_idx - self.seq_len - self.pred_len
+        else:
+            start_min = max(0, val_end_idx - self.seq_len)
+            start_max = len(df_work) - self.seq_len - self.pred_len
+        if start_max < start_min:
+            self.start_indices = np.array([], dtype=np.int64)
+        else:
+            self.start_indices = np.arange(start_min, start_max + 1, self.window_stride, dtype=np.int64)
+
+        self.pred_dates_array = []
+        for s_begin in self.start_indices:
+            s_end = s_begin + self.seq_len
+            r_begin = s_end - self.label_len
+            pred_begin = r_begin + self.label_len
+            pred_end = pred_begin + self.pred_len
+            self.pred_dates_array.append(self.full_dates[pred_begin:pred_end])
+        if len(self.pred_dates_array) > 0:
+            self.pred_dates_array = np.array(self.pred_dates_array, dtype='datetime64[ns]')
+        else:
+            self.pred_dates_array = np.empty((0, self.pred_len), dtype='datetime64[ns]')
+
+    def __getitem__(self, index):
+        s_begin = int(self.start_indices[index])
+        s_end = s_begin + self.seq_len
+        r_begin = s_end - self.label_len
+        r_end = r_begin + self.label_len + self.pred_len
+        seq_x = self.full_data_x[s_begin:s_end]
+        seq_y = self.full_data_y[r_begin:r_end]
+        seq_x_mark = self.full_stamp[s_begin:s_end]
+        seq_y_mark = self.full_stamp[r_begin:r_end]
+        return seq_x, seq_y, seq_x_mark, seq_y_mark
+
+    def __len__(self):
+        return len(self.start_indices)
+
+    def inverse_transform(self, data):
+        return self.scaler_y.inverse_transform(data)
 
 class Dataset_M4(Dataset):
     def __init__(self, args, root_path, flag='pred', size=None,

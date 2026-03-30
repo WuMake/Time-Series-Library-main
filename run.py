@@ -6,6 +6,7 @@ from exp.exp_imputation import Exp_Imputation
 from exp.exp_short_term_forecasting import Exp_Short_Term_Forecast
 from exp.exp_anomaly_detection import Exp_Anomaly_Detection
 from exp.exp_classification import Exp_Classification
+from exp.exp_scenario_generation import Exp_Scenario_Generation
 from utils.print_args import print_args
 import random
 import numpy as np
@@ -20,7 +21,7 @@ if __name__ == '__main__':
 
     # basic config
     parser.add_argument('--task_name', type=str, required=True, default='long_term_forecast',
-                        help='task name, options:[long_term_forecast, short_term_forecast, imputation, classification, anomaly_detection]')
+                        help='task name, options:[long_term_forecast, short_term_forecast, imputation, classification, anomaly_detection, scenario_generation]')
     parser.add_argument('--is_training', type=int, required=True, default=1, help='status')
     parser.add_argument('--model_id', type=str, required=True, default='test', help='model id')
     parser.add_argument('--model', type=str, required=True, default='Autoformer',
@@ -84,6 +85,24 @@ if __name__ == '__main__':
                         help='down sampling method, only support avg, max, conv')
     parser.add_argument('--seg_len', type=int, default=48,
                         help='the length of segmen-wise iteration of SegRNN')
+    parser.add_argument('--diffusion_steps', type=int, default=100, help='diffusion process steps')
+    parser.add_argument('--diffusion_beta_start', type=float, default=1e-4, help='diffusion beta schedule start')
+    parser.add_argument('--diffusion_beta_end', type=float, default=2e-2, help='diffusion beta schedule end')
+    parser.add_argument('--diffusion_denoiser_depth', type=int, default=4, help='depth of denoiser residual MLP')
+    parser.add_argument('--scenario_target_dim', type=int, default=1, help='generated target dimension, e.g. 1(power) or 2(power+wind)')
+    parser.add_argument('--scenario_samples_per_context', type=int, default=8, help='how many stochastic scenarios generated per context window')
+
+    # scenario data columns (optional manual mapping)
+    parser.add_argument('--scenario_time_col', type=str, default='', help='time column name in wind scenario csv')
+    parser.add_argument('--scenario_active_col', type=str, default='', help='active power column name in csv')
+    parser.add_argument('--scenario_reactive_col', type=str, default='', help='reactive power column name in csv')
+    parser.add_argument('--scenario_wind_col', type=str, default='', help='wind speed column name in csv')
+    parser.add_argument('--scenario_temp_col', type=str, default='', help='temperature column name in csv')
+    parser.add_argument('--scenario_target_cols', type=str, default='active_power_kw', help='comma separated generated target columns')
+    parser.add_argument('--scenario_condition_cols', type=str, default='reactive_power_kvar,instant_wind_speed_mps,outside_temperature_c', help='comma separated condition columns')
+    parser.add_argument('--scenario_train_months', type=int, default=6, help='use first k months for training split')
+    parser.add_argument('--scenario_val_months', type=int, default=1, help='validation months after training period')
+    parser.add_argument('--scenario_stride', type=int, default=96, help='sliding window stride (96 for 15-min daily)')
 
     # optimization
     parser.add_argument('--num_workers', type=int, default=10, help='data loader num workers')
@@ -133,6 +152,8 @@ if __name__ == '__main__':
     parser.add_argument('--extra_tag', type=str, default="", help="Anything extra")
 
     args = parser.parse_args()
+    if args.task_name == 'scenario_generation':
+        args.c_out = args.scenario_target_dim
     # Respect user CLI choice and only enable GPU when available.
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
 
@@ -157,6 +178,8 @@ if __name__ == '__main__':
         Exp = Exp_Anomaly_Detection
     elif args.task_name == 'classification':
         Exp = Exp_Classification
+    elif args.task_name == 'scenario_generation':
+        Exp = Exp_Scenario_Generation
     else:
         Exp = Exp_Long_Term_Forecast
 

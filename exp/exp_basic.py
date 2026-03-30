@@ -1,6 +1,6 @@
 ﻿import os
 import torch
-from models import Autoformer, Transformer, TimesNet, Nonstationary_Transformer, DLinear, FEDformer, \
+from models import Autoformer, ScenarioDiffusionModel, Transformer, TimesNet, Nonstationary_Transformer, DLinear, FEDformer, \
     Informer, LightTS, Reformer, ETSformer, Pyraformer, PatchTST, MICN, Crossformer, FiLM, iTransformer, \
     Koopa, TiDE, FreTS, TimeMixer, TSMixer, SegRNN, MambaSimple, TemporalFusionTransformer, SCINet
 
@@ -33,7 +33,8 @@ class Exp_Basic(object):
             'TSMixer': TSMixer,
             'SegRNN': SegRNN,
             'TemporalFusionTransformer': TemporalFusionTransformer,
-            "SCINet": SCINet
+            "SCINet": SCINet,
+            "DiffusionScenario": ScenarioDiffusionModel
         }
         if args.model == 'Mamba':
             print('Please make sure you have successfully installed mamba_ssm')

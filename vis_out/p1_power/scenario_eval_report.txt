@@ -1,0 +1,14 @@
+=== Best-of-K Metrics (generated vs true future days) ===
+mae: 449.117218
+mse: 433454.343750
+rmse: 658.372496
+mape(%): 3145432200.000000
+smape(%): 162.880218
+
+=== Compression/Coverage ===
+generated_shape: (22, 16, 96, 1)
+compressed_scenarios_n: 12
+future_clusters_n: 8
+avg_min_dist(future_cluster_center -> generated_scenarios): 4477.051758
+coverage_threshold(70% quantile): 4477.835645
+coverage_ratio: 0.681818

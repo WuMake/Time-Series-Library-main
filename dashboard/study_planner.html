@@ -1,0 +1,228 @@
+﻿
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>学习计划工作台</title>
+<style>
+:root{--bg:#edf3f5;--card:#fff;--soft:#f7faf8;--line:#d8e1e6;--tx:#1f2b34;--muted:#5f6f7a;--pri:#3f7a8c;--pri2:#d8ebf1;--ok:#7da890;--warn:#c97e53;--err:#b85e5e;--shadow:0 10px 20px rgba(36,61,74,.08)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top left,#f2f7f4,var(--bg));font-family:"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;color:var(--tx)}
+.app{display:grid;grid-template-rows:66px 1fr;height:100vh}.top{display:flex;justify-content:space-between;align-items:center;padding:0 16px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700}.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--pri),var(--ok));box-shadow:var(--shadow)}
+.top .btn{height:34px}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:0}
+.side{padding:12px;border-right:1px solid var(--line);overflow:auto;background:linear-gradient(180deg,var(--soft),transparent)}
+.menu{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:12px;padding:10px 12px;cursor:pointer;margin-bottom:6px;color:var(--tx)}
+.menu.on{background:var(--pri2);color:var(--pri);font-weight:700;border-color:var(--pri2)}
+.main{padding:14px;overflow:auto}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:10px}.grid2.calendar-mode{grid-template-columns:1fr}
+.btn{height:32px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 12px;cursor:pointer;color:var(--tx)}
+.btn.main{background:var(--pri);color:#fff;border-color:transparent}
+.btn.tab{border-radius:12px 12px 0 0;border-bottom-color:transparent;background:linear-gradient(180deg,#fff,#f5fafc)}
+.btn.tab.on{background:linear-gradient(180deg,var(--pri2),#edf6fa);color:var(--pri);font-weight:700;box-shadow:inset 0 -2px 0 var(--pri)}
+.tab-shell{margin-top:8px;border-top:2px solid var(--pri2);padding-top:8px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--tx);font:inherit}
+textarea{resize:vertical;min-height:74px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.full{grid-column:1/-1}.hide{display:none!important}
+.segment{display:flex;align-items:center;gap:8px;border:1px dashed var(--line);padding:8px;border-radius:10px;background:var(--soft);margin-top:6px}
+.time-wheel{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff}
+.time-wheel input{width:40px;text-align:center;border:none;background:transparent;font-weight:700}.time-wheel input:focus{outline:none;background:var(--pri2);border-radius:4px}
+.timeline-week{display:grid;grid-template-columns:repeat(7,minmax(180px,1fr));gap:8px;overflow:auto}
+.day-card{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;min-height:130px}
+.slot{margin-top:6px;border-left:3px solid var(--pri);background:var(--pri2);border-radius:6px;padding:4px 6px;font-size:11px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px;background:linear-gradient(135deg,#fff,var(--soft));margin-top:8px}
+.task.done{opacity:.8}.task.done .tt{text-decoration:line-through}
+.tt{font-weight:700}.muted{font-size:12px;color:var(--muted)}
+.cal-wrap{display:grid;grid-template-columns:1fr 300px;gap:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cell{border:1px solid var(--line);border-radius:8px;padding:6px;min-height:116px;background:#fff;font-size:12px;cursor:pointer}.cell.sel{box-shadow:inset 0 0 0 2px var(--pri)}
+.stats{display:grid;gap:8px}.stat{display:flex;justify-content:space-between;border:1px dashed var(--line);padding:8px 10px;border-radius:10px}
+.filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
+.res{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.thumb{width:100%;height:110px;object-fit:cover;background:linear-gradient(120deg,#c5d8df,#d9eadb)}
+.bd{padding:10px}.k{display:inline-block;border:1px solid var(--line);font-size:11px;padding:2px 8px;border-radius:999px;margin-right:4px;margin-top:4px}
+.star{height:28px;min-width:28px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}.star.on{color:#d4a23f;background:#fff3d9}
+.table .rowi{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:11px 8px}
+.pipe{position:relative;padding:12px 0 2px;display:grid;grid-template-columns:repeat(var(--stage-count,4),minmax(90px,1fr));gap:0;align-items:start;width:100%}
+.pipe::before{content:"";position:absolute;left:0;right:0;top:16px;height:2px;background:#d6e2e8}
+.node{position:relative;z-index:1;background:#fff;padding:0 2px;text-align:center}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #b9c8d2;background:#fff;margin:0 auto 4px}
+.node.on .dot{border-color:var(--pri);background:var(--pri)}
+.node .lab{font-size:11px;white-space:nowrap}
+.linkbtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--pri);background:#f8fcff}.stage-row{display:flex;gap:8px;align-items:center;margin-top:8px}.stage-row input{flex:1}.modal{position:fixed;inset:0;background:rgba(19,33,41,.26);display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}.modal-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.note{position:fixed;right:12px;bottom:12px;z-index:20;display:flex;flex-direction:column;gap:8px;width:min(320px,calc(100vw - 20px))}
+.toast{background:#fff;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px;box-shadow:var(--shadow)}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}.cal-wrap{grid-template-columns:1fr}.table .rowi{grid-template-columns:1fr}.form{grid-template-columns:1fr}}
+@media(max-width:950px){.shell{grid-template-columns:1fr}.side{display:flex;overflow:auto;border-right:none;border-bottom:1px solid var(--line)}.menu{min-width:130px;margin:0}.cal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timeline-week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="brand"><div class="logo"></div><span>学习计划工作台</span></div><div><button class="btn" id="notifyBtn">提醒</button></div></div>
+  <div class="shell">
+    <aside class="side" id="side">
+      <button class="menu on" data-p="daily">每日计划</button>
+      <button class="menu" data-p="intern">暑期实习投递进度</button>
+      <button class="menu" data-p="resources">学习资源</button>
+      <button class="menu" data-p="favorites">收藏夹</button>
+      <button class="menu" data-p="review">复习提醒</button>
+    </aside>
+    <main class="main">
+      <section class="panel on" id="daily">
+        <div class="grid2" id="dailyLayout">
+          <article class="card">
+            <div class="row"><b>每日任务</b><div><button class="btn tab on" data-v="timeline">时间轴</button><button class="btn tab" data-v="calendar">日历复盘</button><button class="btn main" id="showTaskForm">+ 新建任务</button></div></div>
+            <form id="taskForm" class="form hide">
+              <input id="taskId" type="hidden" />
+              <input id="taskTitle" class="full" placeholder="任务名称" required />
+              <input id="taskDate" type="date" required />
+              <label class="full" style="display:flex;gap:8px;align-items:center"><input id="taskNoTime" type="checkbox" style="width:auto" />先不写时间（时间轴不显示）</label>
+              <div id="segments" class="full"></div>
+              <button class="btn" type="button" id="addSeg">+ 添加时间段</button>
+              <select id="taskPriority"><option value="high">高优先级</option><option value="medium" selected>中优先级</option><option value="low">低优先级</option></select>
+              <div><button class="btn main" type="submit">保存</button><button class="btn" type="button" id="cancelTask">取消</button></div>
+            </form>
+            <div class="tab-shell" id="timelinePane"></div>
+            <div class="tab-shell hide" id="calendarPane">
+              <div class="row"><div><button class="btn" id="pm">上月</button><button class="btn" id="tm">本月</button><button class="btn" id="nm">下月</button></div><b id="monthLabel"></b></div>
+              <div class="cal-wrap"><div id="calGrid" class="cal-grid"></div><div class="card" id="dayDetail"></div></div>
+            </div>
+          </article>
+          <article class="card" id="overviewCard">
+            <b>今日概览</b>
+            <div class="stats" id="stats" style="margin-top:8px"></div>
+            <div style="margin-top:10px"><b class="muted">今日总结</b><textarea id="todaySummary"></textarea><b class="muted">对明天的期望</b><textarea id="tomorrowExpect"></textarea><div style="margin-top:8px"><button class="btn main" id="saveJournal">保存总结</button></div><div class="muted" id="yesterdaySummary" style="margin-top:8px"></div></div>
+          </article>
+        </div>
+      </section>      <section class="panel" id="intern">
+        <article class="card">
+          <div class="row"><b>暑期实习投递进度</b><div><button class="btn" id="togglePlanForm">+ 预计投递</button><button class="btn main" id="toggleInternForm">+ 新增投递</button></div></div>
+          <form id="planForm" class="form hide"><input id="planId" type="hidden"/><input id="planCompany" placeholder="预计投递企业" required/><input id="planUrl" placeholder="官网链接（可选）"/><input id="planDate" type="date"/><div><button class="btn main" type="submit">保存预计</button><button class="btn" type="button" id="cancelPlan">取消</button></div></form>
+          <div class="table" id="internTable"></div>
+          <div class="card" style="box-shadow:none;margin-top:8px"><b>预计投递企业</b><div id="planList"></div></div>
+        </article>
+      </section>
+<section class="panel" id="resources"><article class="card"><div class="row"><b>学习资源</b><button class="btn main" id="showResForm">+ 添加资源</button></div><form id="resForm" class="form hide"><input id="resId" type="hidden"/><input id="resTitle" placeholder="标题" required/><input id="resUrl" placeholder="链接" required/><input id="resThumb" class="full" placeholder="缩略图链接（可选）"/><input id="resTags" placeholder="标签，逗号分隔"/><textarea id="resDesc" class="full" placeholder="描述"></textarea><div><button class="btn main" type="submit">保存</button><button class="btn" type="button" id="cancelRes">取消</button></div></form><div class="resource-grid" id="resourceGrid"></div></article></section>
+
+      <section class="panel" id="favorites"><article class="card"><div class="row"><b>收藏夹</b><div class="filter"><select id="favFilter"><option value="all">全部</option><option value="fav">仅收藏</option></select><input id="favSearch" placeholder="关键词搜索" style="width:220px"/></div></div><div class="resource-grid" id="favoriteGrid"></div></article></section>
+
+      <section class="panel" id="review"><article class="card"><div class="row"><b>复习提醒</b><button class="btn main" id="showReviewForm">+ 新增提醒</button></div><form id="reviewForm" class="form hide"><input id="reviewId" type="hidden"/><input id="reviewTitle" placeholder="复习内容" required/><input id="reviewDate" type="date" required/><input id="reviewIntervals" placeholder="复习间隔天数，逗号分隔（默认 1,3,7）"/><div><button class="btn main" type="submit">保存</button><button class="btn" type="button" id="cancelReview">取消</button></div></form><div id="reviewList" class="muted" style="margin-top:8px"></div></article></section>
+    </main>
+  </div>
+</div>
+<div class="note" id="note"></div>
+<div class="modal hide" id="internModal">
+  <div class="modal-card">
+    <div class="modal-head"><b>投递进度编辑</b><button class="btn" id="closeInternModal">关闭</button></div>
+    <form id="internForm" class="form" style="margin-top:10px">
+      <input id="internId" type="hidden"/>
+      <input id="internCompany" placeholder="企业名称" required/>
+      <input id="internUrl" placeholder="企业官网链接（可选）"/>
+      <div class="full" id="internStageList"></div>
+      <button class="btn" type="button" id="addInternStage">+ 新增阶段</button>
+      <input id="internStageIndex" type="number" min="0" placeholder="当前阶段序号（从0开始）" required/>
+      <input id="internStageTime" type="datetime-local" required/>
+      <div><button class="btn main" type="submit">保存</button><button class="btn" type="button" id="cancelIntern">取消</button></div>
+    </form>
+  </div>
+</div>
+<script>
+const K='study_plan_v6';
+const uid=()=>`id_${Math.random().toString(36).slice(2,8)}_${Date.now().toString(36)}`;
+const dstr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDay=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return dstr(d)};
+const toMin=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
+const taskSegs=t=>Array.isArray(t?.segments)?t.segments:[];
+const normTask=t=>({id:t?.id||uid(),title:String(t?.title||''),date:t?.date||dstr(),priority:['high','medium','low'].includes(t?.priority)?t.priority:'medium',segments:taskSegs(t).filter(s=>s&&typeof s.start==='string'&&typeof s.end==='string'),done:!!t?.done,actualStart:typeof t?.actualStart==='string'?t.actualStart:'',actualEnd:typeof t?.actualEnd==='string'?t.actualEnd:''});
+let panel='daily',dailyView='timeline',cursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedDate=dstr(),editId='',saveTimer=null,apiEndpoint='',apiWarned=false;
+const base={tasks:[{id:uid(),title:'完成时间序列论文阅读',date:dstr(),priority:'high',segments:[{start:'08:30',end:'10:00'}],done:false,actualStart:'',actualEnd:''}],journals:{},internships:[],plans:[],resources:[],reviews:[]};
+const merge=s=>({...base,...s,tasks:Array.isArray(s?.tasks)?s.tasks.map(normTask):base.tasks.map(normTask),journals:s?.journals||{},internships:Array.isArray(s?.internships)?s.internships:[],plans:Array.isArray(s?.plans)?s.plans:[],resources:Array.isArray(s?.resources)?s.resources:[],reviews:Array.isArray(s?.reviews)?s.reviews:[]});
+let S;try{S=merge(JSON.parse(localStorage.getItem(K)||'{}'))}catch{S=merge({})}
+const API=[`${location.origin}/api/state`,'http://127.0.0.1:5500/api/state','http://localhost:5500/api/state','http://127.0.0.1:8000/api/state'];
+const $=id=>document.getElementById(id);
+const R={side:$('side'),panels:[...document.querySelectorAll('.panel')],tabs:[...document.querySelectorAll('[data-v]')],timelinePane:$('timelinePane'),calendarPane:$('calendarPane'),calGrid:$('calGrid'),dayDetail:$('dayDetail'),monthLabel:$('monthLabel'),overviewCard:$('overviewCard'),stats:$('stats'),todaySummary:$('todaySummary'),tomorrowExpect:$('tomorrowExpect'),saveJournal:$('saveJournal'),yesterdaySummary:$('yesterdaySummary'),taskForm:$('taskForm'),showTaskForm:$('showTaskForm'),cancelTask:$('cancelTask'),taskId:$('taskId'),taskTitle:$('taskTitle'),taskDate:$('taskDate'),taskNoTime:$('taskNoTime'),segments:$('segments'),addSeg:$('addSeg'),taskPriority:$('taskPriority'),dailyLayout:$('dailyLayout'),pm:$('pm'),tm:$('tm'),nm:$('nm'),internTable:$('internTable'),internForm:$('internForm'),toggleInternForm:$('toggleInternForm'),cancelIntern:$('cancelIntern'),internId:$('internId'),internCompany:$('internCompany'),internUrl:$('internUrl'),internStageList:$('internStageList'),addInternStage:$('addInternStage'),internStageIndex:$('internStageIndex'),internStageTime:$('internStageTime'),internModal:$('internModal'),closeInternModal:$('closeInternModal'),planForm:$('planForm'),togglePlanForm:$('togglePlanForm'),cancelPlan:$('cancelPlan'),planId:$('planId'),planCompany:$('planCompany'),planUrl:$('planUrl'),planDate:$('planDate'),planList:$('planList'),showResForm:$('showResForm'),resForm:$('resForm'),cancelRes:$('cancelRes'),resId:$('resId'),resTitle:$('resTitle'),resUrl:$('resUrl'),resThumb:$('resThumb'),resTags:$('resTags'),resDesc:$('resDesc'),resourceGrid:$('resourceGrid'),favFilter:$('favFilter'),favSearch:$('favSearch'),favoriteGrid:$('favoriteGrid'),showReviewForm:$('showReviewForm'),reviewForm:$('reviewForm'),cancelReview:$('cancelReview'),reviewId:$('reviewId'),reviewTitle:$('reviewTitle'),reviewDate:$('reviewDate'),reviewIntervals:$('reviewIntervals'),reviewList:$('reviewList'),note:$('note'),notifyBtn:$('notifyBtn')};
+
+const save=(remote=true)=>{localStorage.setItem(K,JSON.stringify(S));if(remote){clearTimeout(saveTimer);saveTimer=setTimeout(syncToDb,220)}};
+const toast=(t,b)=>{const d=document.createElement('div');d.className='toast';d.innerHTML=`<b>${t}</b><div class='muted'>${b}</div>`;R.note.prepend(d);setTimeout(()=>d.remove(),3500)};
+async function req(method,payload){for(const u of [...new Set(apiEndpoint?[apiEndpoint,...API]:API)]){try{const opt={method,headers:{}};if(payload){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(payload)}const r=await fetch(u,opt);if(r.ok){apiEndpoint=u;return r}if(r.status===404||r.status===405)continue}catch{}}return null}
+async function syncToDb(){const r=await req('POST',{state:S});if(!r&&!apiWarned){apiWarned=true;toast('数据库未连接','请先运行 python dashboard/app.py')}}
+async function syncFromDb(){const r=await req('GET');if(!r)return;const p=await r.json();if(p?.state){S=merge(p.state);save(false);render()}}
+const cOf=id=>['#74a8ba','#8fc0a1','#c8a26d','#9c97c9','#d28b8b','#6f9ec7'][[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
+const rgba=(hex,a)=>{const x=parseInt(hex.slice(1),16);return `rgba(${(x>>16)&255},${(x>>8)&255},${x&255},${a})`};
+
+function addSegRow(seg={start:'09:00',end:'10:00'}){const [sh,sm]=seg.start.split(':'),[eh,em]=seg.end.split(':');const row=document.createElement('div');row.className='segment';row.innerHTML=`<div class='time-wheel'><input class='h1' value='${sh}' maxlength='2'><span>:</span><input class='m1' value='${sm}' maxlength='2'></div><span class='muted'>至</span><div class='time-wheel'><input class='h2' value='${eh}' maxlength='2'><span>:</span><input class='m2' value='${em}' maxlength='2'></div><button class='btn delSeg' type='button'>删除</button>`;R.segments.appendChild(row);bindWheel(row)}
+function bindWheel(root){[['h1',23],['h2',23],['m1',59],['m2',59]].forEach(([cls,max])=>root.querySelectorAll('.'+cls).forEach(i=>{i.oninput=()=>i.value=i.value.replace(/\D/g,'').slice(0,2);i.onblur=()=>{let v=parseInt(i.value||'0',10);if(!Number.isFinite(v))v=0;i.value=String(Math.max(0,Math.min(max,v))).padStart(2,'0')};i.onwheel=e=>{e.preventDefault();let v=parseInt(i.value||'0',10);if(!Number.isFinite(v))v=0;v=(v+(e.deltaY>0?1:-1)+(max+1))%(max+1);i.value=String(v).padStart(2,'0')}}))}
+function readSegs(box){return [...box.querySelectorAll('.segment')].map(s=>({start:`${s.querySelector('.h1').value.padStart(2,'0')}:${s.querySelector('.m1').value.padStart(2,'0')}`,end:`${s.querySelector('.h2').value.padStart(2,'0')}:${s.querySelector('.m2').value.padStart(2,'0')}`})).filter(x=>toMin(x.start)<toMin(x.end)).sort((a,b)=>a.start.localeCompare(b.start))}
+function addInternStageRow(v=''){const row=document.createElement('div');row.className='stage-row';row.innerHTML=`<input class='intern-stage' placeholder='阶段名称（如 一面）' value='${v}'><button class='btn del-stage' type='button'>删除</button>`;R.internStageList.appendChild(row)}
+function readInternStages(){return [...R.internStageList.querySelectorAll('.intern-stage')].map(i=>i.value.trim()).filter(Boolean)}
+function openInternModal(it=null){R.internForm.reset();R.internId.value=it?.id||'';R.internCompany.value=it?.company||'';R.internUrl.value=it?.url||'';R.internStageList.innerHTML='';const stages=(Array.isArray(it?.stages)&&it.stages.length)?it.stages:['阶段1'];stages.forEach(s=>addInternStageRow(s));R.internStageIndex.value=String(it?.stageIndex??0);const d=new Date(it?.stageTime||Date.now());R.internStageTime.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;R.internModal.classList.remove('hide')}
+function closeInternModal(){R.internModal.classList.add('hide')}
+
+function completedMinutesToday(){return S.tasks.filter(t=>t.date===dstr()&&t.done&&t.actualStart&&t.actualEnd&&toMin(t.actualStart)<toMin(t.actualEnd)).reduce((sum,t)=>sum+(toMin(t.actualEnd)-toMin(t.actualStart)),0)}
+function statsRender(){const today=S.tasks.filter(t=>t.date===dstr());const done=today.filter(t=>t.done).length;const hp=today.filter(t=>t.priority==='high'&&!t.done).length;const mins=completedMinutesToday();R.stats.innerHTML=`<div class='stat'><span>任务总数</span><b>${today.length}</b></div><div class='stat'><span>已完成</span><b>${done}</b></div><div class='stat'><span>完成率</span><b>${today.length?Math.round(done/today.length*100):0}%</b></div><div class='stat'><span>高优先级待办</span><b>${hp}</b></div><div class='stat'><span>今日学习时长</span><b>${mins} 分钟</b></div>`}
+function journalRender(){const t=S.journals[dstr()]||{},y=S.journals[addDay(dstr(),-1)]||{};R.todaySummary.value=t.summary||'';R.tomorrowExpect.value=t.expect||'';R.yesterdaySummary.textContent=`前一天总结：${y.summary||'暂无'}`}
+function timelineRender(){const weekDays=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);weekDays.push(d)}
+const weekHtml=`<div class='card'><div class='row'><b>最近7天时间轴</b><span class='muted'>计划/实际</span></div><div class='timeline-week'>${weekDays.map(d=>{const ds=dstr(d);const list=S.tasks.filter(t=>t.date===ds).sort((a,b)=>(taskSegs(a)[0]?.start||'99:99').localeCompare(taskSegs(b)[0]?.start||'99:99'));return `<div class='day-card'><div class='muted'>${ds}</div>${list.length?list.map(t=>`<div class='slot' style='border-left-color:${cOf(t.id)};background:${rgba(cOf(t.id),.23)}'><b>${t.title}</b><div>${taskSegs(t).length?taskSegs(t).map(s=>`${s.start}-${s.end}`).join(' / '):'未设时间（仅截止日期）'}</div>${t.done&&t.actualStart&&t.actualEnd?`<div style='background:${rgba(cOf(t.id),.55)};padding:2px 4px;border-radius:4px'>实际 ${t.actualStart}-${t.actualEnd}</div>`:''}</div>`).join(''):`<span class='muted'>无任务</span>`}</div>`}).join('')}</div></div>`;
+const todayAll=S.tasks.filter(t=>t.date===dstr());
+const listHtml=todayAll.length?todayAll.map(t=>`<div class='task ${t.done?'done':''}' data-id='${t.id}'><input type='checkbox' ${t.done?'checked':''}><div><div class='tt'>${t.title}</div><div class='muted'>${taskSegs(t).length?taskSegs(t).map(s=>`计划 ${s.start}-${s.end}`).join(' / '):'未设具体时间'} ${t.done&&t.actualStart&&t.actualEnd?`| 实际 ${t.actualStart}-${t.actualEnd}`:''}</div></div><div><button class='btn et'>编辑</button><button class='btn dt'>删除</button></div></div>`).join(''):`<div class='muted'>今天暂无任务</div>`;
+R.timelinePane.innerHTML=weekHtml+`<div class='card'><b>今日任务列表</b>${listHtml}</div>`;bindWheel(R.timelinePane)}
+function calendarRender(){const y=cursor.getFullYear(),m=cursor.getMonth();R.monthLabel.textContent=`${y}年${m+1}月`;const first=new Date(y,m,1),start=first.getDay(),last=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();let html='';for(let i=0;i<42;i++){let day,off=0;if(i<start){day=prev-start+i+1;off=-1}else if(i>=start+last){day=i-(start+last)+1;off=1}else day=i-start+1;const d=new Date(y,m+off,day);const ds=dstr(d);const list=S.tasks.filter(t=>t.date===ds);html+=`<div class='cell ${ds===selectedDate?'sel':''}' data-date='${ds}'><b>${day}</b>${list.slice(0,2).map(t=>`<div class='slot' style='border-left-color:${cOf(t.id)};background:${rgba(cOf(t.id),.22)}'>${t.title}<div>${taskSegs(t).length?taskSegs(t).map(s=>`${s.start}-${s.end}`).join('/'):'截止 '+t.date}</div></div>`).join('')}</div>`}
+R.calGrid.innerHTML=html;const j=S.journals[selectedDate]||{};const list=S.tasks.filter(t=>t.date===selectedDate);R.dayDetail.innerHTML=`<b>${selectedDate} 总结详情</b><div class='muted' style='margin-top:6px'>今日总结：${j.summary||'暂无'}</div><div class='muted'>明日期望：${j.expect||'暂无'}</div><div class='muted' style='margin-top:8px'>任务：${list.length?list.map(t=>`${t.title}${taskSegs(t).length?'（'+taskSegs(t).map(s=>s.start+'-'+s.end).join('/')+'）':'（未定时段）'}`).join('；'):'暂无'}</div>`}
+function internRender(){R.internTable.innerHTML=S.internships.length?S.internships.map(it=>{const stages=Array.isArray(it.stages)&&it.stages.length?it.stages:['阶段1'];const idx=Math.max(0,Math.min(it.stageIndex,stages.length-1));return `<div class='rowi' data-id='${it.id}'><div><b>${it.company}</b>${it.url?`<div style='margin-top:6px'><a class='linkbtn' href='${it.url}' target='_blank'>查看官网</a></div>`:''}</div><div><div class='pipe' style='--stage-count:${stages.length}'>${stages.map((s,i)=>`<div class='node ${i<=idx?'on':''}'><div class='dot'></div><div class='lab'>${s}</div></div>`).join('')}</div><div class='muted'>当前阶段：${stages[idx]} | 到达时间：${it.stageTime?new Date(it.stageTime).toLocaleString():'-'}</div></div><div><button class='btn ei'>编辑</button><button class='btn di'>删除</button></div></div>`}).join(''):`<div class='rowi'><span class='muted'>暂无投递记录</span></div>`;
+R.planList.innerHTML=S.plans.length?S.plans.map(p=>`<div class='rowi' data-id='${p.id}'><div>${p.company}</div><div class='muted'>预计投递：${p.planDate||'未设置'}</div><div>${p.url?`<a class='linkbtn' href='${p.url}' target='_blank'>官网</a>`:''}</div><div><button class='btn ep'>编辑</button><button class='btn dp'>删除</button></div></div>`).join(''):`<div class='muted' style='margin-top:8px'>暂无预计企业</div>`}
+function resourcesRender(){R.resourceGrid.innerHTML=S.resources.map(r=>`<div class='res' data-id='${r.id}'><img class='thumb' src='${r.thumb||"https://images.unsplash.com/photo-1491841573634-28140fc7ced7?auto=format&fit=crop&w=600&q=80"}'><div class='bd'><b>${r.title}</b><div class='muted'>${r.desc||''}</div><div>${(r.tags||[]).map(t=>`<span class='k'>${t}</span>`).join('')}</div><div class='row' style='margin-top:6px'><a class='linkbtn' href='${r.url}' target='_blank'>访问</a><button class='star ${r.favorite?'on':''} sf'>★</button></div><div class='row' style='margin-top:6px'><button class='btn er'>编辑</button><button class='btn dr'>删除</button></div></div></div>`).join('')}
+function favoritesRender(){const mode=R.favFilter.value,kw=R.favSearch.value.trim().toLowerCase();const list=S.resources.filter(r=>mode==='all'||r.favorite).filter(r=>!kw||`${r.title} ${r.desc||''} ${(r.tags||[]).join(' ')}`.toLowerCase().includes(kw));R.favoriteGrid.innerHTML=list.length?list.map(r=>`<div class='res'><img class='thumb' src='${r.thumb||"https://images.unsplash.com/photo-1491841573634-28140fc7ced7?auto=format&fit=crop&w=600&q=80"}'><div class='bd'><b>${r.title}</b><div class='muted'>${r.desc||''}</div></div></div>`).join(''):`<div class='muted'>暂无内容</div>`}
+function dueReviews(){const t=dstr();return S.reviews.filter(r=>{const ints=(r.intervals&&r.intervals.length)?r.intervals:[1,3,7];const targets=ints.map(n=>addDay(r.learnDate,n));const reviewed=new Set(r.reviewed||[]);const next=targets.find(x=>!reviewed.has(x));return next&&next<=t&&!reviewed.has(t)})}
+function reviewRender(){const list=S.reviews.slice().sort((a,b)=>(a.learnDate||'').localeCompare(b.learnDate||''));R.reviewList.innerHTML=list.length?list.map(r=>`<div class='row' data-id='${r.id}' style='border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:#fff'><div><b>${r.title}</b><div class='muted'>学习日期：${r.learnDate}</div></div><div><button class='btn mr'>标记已复习</button><button class='btn dr'>删除</button></div></div>`).join(''):`<div class='muted'>暂无复习提醒</div>`}
+function render(){document.querySelectorAll('.menu').forEach(b=>b.classList.toggle('on',b.dataset.p===panel));R.panels.forEach(p=>p.classList.toggle('on',p.id===panel));R.tabs.forEach(b=>b.classList.toggle('on',b.dataset.v===dailyView));R.timelinePane.classList.toggle('hide',dailyView!=='timeline');R.calendarPane.classList.toggle('hide',dailyView!=='calendar');R.overviewCard.classList.toggle('hide',dailyView==='calendar'&&panel==='daily');R.dailyLayout.classList.toggle('calendar-mode',panel==='daily'&&dailyView==='calendar');timelineRender();calendarRender();statsRender();journalRender();internRender();resourcesRender();favoritesRender();reviewRender();save(false)}
+
+R.side.onclick=e=>{const b=e.target.closest('.menu');if(!b)return;panel=b.dataset.p;render()};
+R.tabs.forEach(b=>b.onclick=()=>{dailyView=b.dataset.v;render()});
+R.showTaskForm.onclick=()=>R.taskForm.classList.toggle('hide');
+R.cancelTask.onclick=()=>R.taskForm.classList.add('hide');
+R.addSeg.onclick=()=>addSegRow();
+R.taskNoTime.onchange=()=>R.segments.classList.toggle('hide',R.taskNoTime.checked);
+R.segments.onclick=e=>{if(e.target.classList.contains('delSeg')){e.target.closest('.segment').remove();if(!R.segments.children.length)addSegRow()}};
+R.taskForm.onsubmit=e=>{e.preventDefault();const segs=R.taskNoTime.checked?[]:readSegs(R.segments);if(!R.taskNoTime.checked&&!segs.length){toast('时间无效','请至少一段有效时间');return}const t={id:R.taskId.value||uid(),title:R.taskTitle.value.trim(),date:R.taskDate.value||dstr(),priority:R.taskPriority.value,segments:segs,done:false,actualStart:'',actualEnd:''};if(!t.title){toast('内容缺失','请输入任务名');return}const i=S.tasks.findIndex(x=>x.id===t.id);if(i>-1){t.done=S.tasks[i].done;t.actualStart=S.tasks[i].actualStart;t.actualEnd=S.tasks[i].actualEnd;S.tasks[i]=t}else S.tasks.unshift(t);R.taskForm.reset();R.segments.innerHTML='';addSegRow();R.taskForm.classList.add('hide');save();render()};
+R.timelinePane.onclick=e=>{const row=e.target.closest('.task');if(!row)return;const id=row.dataset.id;const t=S.tasks.find(x=>x.id===id);if(!t)return;if(e.target.matches('input[type="checkbox"]')){t.done=e.target.checked;save();render();return}if(e.target.classList.contains('dt')){S.tasks=S.tasks.filter(x=>x.id!==id);save();render();return}};
+R.calGrid.onclick=e=>{let n=e.target;while(n&&n!==R.calGrid&&!n.classList?.contains('cell'))n=n.parentElement;if(!n||n===R.calGrid)return;selectedDate=n.getAttribute('data-date');calendarRender()};
+R.pm.onclick=()=>{cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);calendarRender()};R.tm.onclick=()=>{cursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarRender()};R.nm.onclick=()=>{cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);calendarRender()};
+R.saveJournal.onclick=()=>{S.journals[dstr()]={summary:R.todaySummary.value.trim(),expect:R.tomorrowExpect.value.trim()};save();render()};
+R.toggleInternForm.onclick=()=>openInternModal();R.cancelIntern.onclick=closeInternModal;R.closeInternModal.onclick=closeInternModal;
+R.addInternStage.onclick=()=>addInternStageRow('');
+R.internStageList.onclick=e=>{if(e.target.classList.contains('del-stage')){e.target.closest('.stage-row')?.remove();if(!R.internStageList.children.length)addInternStageRow('')}};
+R.internForm.onsubmit=e=>{e.preventDefault();const stages=readInternStages();if(!stages.length){toast('阶段为空','请输入至少一个阶段');return}const rawIdx=parseInt(R.internStageIndex.value,10);const idx=Number.isFinite(rawIdx)?rawIdx:0;const rawTime=R.internStageTime.value?new Date(R.internStageTime.value):new Date();const it={id:R.internId.value||uid(),company:R.internCompany.value.trim(),url:R.internUrl.value.trim(),stages,stageIndex:Math.max(0,Math.min(idx,stages.length-1)),stageTime:rawTime.toISOString()};if(!it.company){toast('内容缺失','请输入企业名');return}const i=S.internships.findIndex(x=>x.id===it.id);if(i>-1)S.internships[i]=it;else S.internships.unshift(it);closeInternModal();save();render()};
+R.internTable.onclick=e=>{const r=e.target.closest('.rowi[data-id]');if(!r)return;const id=r.dataset.id;const it=S.internships.find(x=>x.id===id);if(!it)return;if(e.target.classList.contains('di')){S.internships=S.internships.filter(x=>x.id!==id);save();render();return}if(e.target.classList.contains('ei'))openInternModal(it)};
+R.togglePlanForm.onclick=()=>R.planForm.classList.toggle('hide');R.cancelPlan.onclick=()=>R.planForm.classList.add('hide');
+R.planForm.onsubmit=e=>{e.preventDefault();const p={id:R.planId.value||uid(),company:R.planCompany.value.trim(),url:R.planUrl.value.trim(),planDate:R.planDate.value};if(!p.company){toast('内容缺失','请输入企业名');return}const i=S.plans.findIndex(x=>x.id===p.id);if(i>-1)S.plans[i]=p;else S.plans.unshift(p);R.planForm.reset();R.planForm.classList.add('hide');save();render()};
+R.planList.onclick=e=>{const r=e.target.closest('.rowi[data-id]');if(!r)return;const id=r.dataset.id,p=S.plans.find(x=>x.id===id);if(!p)return;if(e.target.classList.contains('dp')){S.plans=S.plans.filter(x=>x.id!==id);save();render();return}if(e.target.classList.contains('ep')){R.planId.value=p.id;R.planCompany.value=p.company;R.planUrl.value=p.url||'';R.planDate.value=p.planDate||'';R.planForm.classList.remove('hide')}};
+R.showResForm.onclick=()=>R.resForm.classList.toggle('hide');R.cancelRes.onclick=()=>R.resForm.classList.add('hide');
+R.resForm.onsubmit=e=>{e.preventDefault();const r={id:R.resId.value||uid(),title:R.resTitle.value.trim(),url:R.resUrl.value.trim(),thumb:R.resThumb.value.trim(),tags:R.resTags.value.split(',').map(s=>s.trim()).filter(Boolean),desc:R.resDesc.value.trim(),favorite:false};if(!r.title||!r.url){toast('内容缺失','请填写标题和链接');return}const i=S.resources.findIndex(x=>x.id===r.id);if(i>-1){r.favorite=S.resources[i].favorite;S.resources[i]=r}else S.resources.unshift(r);R.resForm.reset();R.resForm.classList.add('hide');save();render()};
+R.resourceGrid.onclick=e=>{const box=e.target.closest('.res[data-id]');if(!box)return;const id=box.dataset.id,r=S.resources.find(x=>x.id===id);if(!r)return;if(e.target.classList.contains('sf')){r.favorite=!r.favorite;save();render();return}if(e.target.classList.contains('er')){R.resId.value=r.id;R.resTitle.value=r.title;R.resUrl.value=r.url;R.resThumb.value=r.thumb||'';R.resTags.value=(r.tags||[]).join(',');R.resDesc.value=r.desc||'';R.resForm.classList.remove('hide');return}if(e.target.classList.contains('dr')){S.resources=S.resources.filter(x=>x.id!==id);save();render()}};
+R.favFilter.onchange=favoritesRender;R.favSearch.oninput=favoritesRender;
+R.notifyBtn.onclick=()=>{const due=dueReviews();toast('提醒',due.length?`当前有 ${due.length} 条到期复习项`:'当前没有到期复习项')};
+if(R.showReviewForm&&R.reviewForm){R.showReviewForm.onclick=()=>R.reviewForm.classList.toggle('hide')};
+if(R.cancelReview&&R.reviewForm){R.cancelReview.onclick=()=>R.reviewForm.classList.add('hide')};
+if(R.reviewForm)R.reviewForm.onsubmit=e=>{e.preventDefault();const ints=(R.reviewIntervals.value||'1,3,7').split(',').map(n=>parseInt(n.trim(),10)).filter(n=>Number.isFinite(n)&&n>0);const item={id:R.reviewId.value||uid(),title:R.reviewTitle.value.trim(),learnDate:R.reviewDate.value||dstr(),intervals:ints.length?ints:[1,3,7],reviewed:[]};if(!item.title){toast('内容缺失','请输入复习内容');return}const i=S.reviews.findIndex(x=>x.id===item.id);if(i>-1){item.reviewed=S.reviews[i].reviewed;S.reviews[i]=item}else S.reviews.unshift(item);R.reviewForm.reset();R.reviewForm.classList.add('hide');save();render()};
+if(R.reviewList)R.reviewList.onclick=e=>{const row=e.target.closest('.row[data-id]');if(!row)return;const id=row.dataset.id;const it=S.reviews.find(x=>x.id===id);if(!it)return;if(e.target.classList.contains('dr')){S.reviews=S.reviews.filter(x=>x.id!==id);save();render();return}if(e.target.classList.contains('mr')){const t=dstr();it.reviewed=Array.isArray(it.reviewed)?it.reviewed:[];if(!it.reviewed.includes(t))it.reviewed.push(t);save();render();return}};
+if(R.reviewDate)R.reviewDate.value=dstr();
+R.taskDate.value=dstr();addSegRow();render();syncFromDb();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
